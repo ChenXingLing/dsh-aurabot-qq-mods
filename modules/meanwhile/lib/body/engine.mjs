@@ -18,6 +18,7 @@ import {
 
 export const DEFAULTS = {
   enabled: true,
+  feedAliases:'大肥鱼/肥鱼/小鲸鱼/鲸鱼/鱼鱼',
   friendEnabled:true,friendRead:true,friendRead_tieba:true,friendRead_zhihu:true,friendRead_xhs:true,friendReadMinutes:20,friendTopics:true,friendFeed:true,friendCooldown:60,friendLimit:5,
   groupEnabled:true,groupRead:true,groupRead_tieba:true,groupRead_zhihu:true,groupRead_xhs:true,groupReadMinutes:30,groupTopics:true,groupFeed:true,groupCooldown:60,groupLimit:5,
   autonomyMode: 'free', // 'free' 全自动模式(想干嘛就干嘛·仅尊显式禁令) | 'daily' 日常自主(闲时自理·聊时请示) | 'passive' 被动听令(全程请示/投喂)

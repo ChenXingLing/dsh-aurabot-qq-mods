@@ -7,7 +7,7 @@ import {groupLevel} from './group.mjs'
 
 export const emergency=new AsyncLocalStorage()
 const defaults={source:'auto',binding:'auto',enabled:false,seconds:60,yellow:20,red:10,currency:'CNY',wait:60,hours:12,group:false,wake:15,mood:true,economy:false,
-  text:'主人，米缸空啦……我可能暂时回不了消息了，记得回来给我添点米呀。'}
+  text:'米缸空了……我得下线了555'}
 const minute=60000
 export function parseBalance(data,o){
   const row=data?.balance_infos?.find(x=>x?.currency===o.currency)
@@ -164,7 +164,7 @@ export function riceJar(api,cfg,dir,body,links,life,save){
     const hub=api.core.hub
     if(now-(hub.lastOwnerChatAt||0)<5*minute||!hub.runTurnInChat)return
     await api.lifeSpeechGuard(async()=>{
-      s.cue=Date.now();s.firstCue||=s.cue;log('交给机器人自行决定是否联系主人');persist()
+      s.cue=Date.now();s.firstCue||=s.cue;log('交给 TA 自行决定是否联系主人');persist()
       const prompt='【内部感受，不是主人发言】'+hint('红线',s.woke&&now-s.since<10*minute)+'不想打扰时只回 [沉默]。'
       const outcome=await api.trace('米缸预警','chat',{prompt},()=>hub.runTurnInChat(chatId,prompt,{kind:'rice-alert'}))
       if(outcome?.reason==='busy'){s.cue=0;s.firstCue=0}

@@ -1,8 +1,8 @@
 # 此间 · Meanwhile
 
-**当你不在的时候，你的 AI 在做什么？**
+**当你不在的时候，你的大肥鱼在做什么？**
 
-她会赖床、读小说、画画、写日记，也会主动与你分享今天的趣事。集自主生活、拟人作息、长期记忆、情感关系与创作分享于一体，让 AI 在日复一日的经历中，逐渐拥有属于自己的人生。
+她会赖床、读小说、画画、写日记，也会主动与你分享今天的趣事。集自主生活、拟人作息、长期记忆、情感关系与创作分享于一体，让大肥鱼在日复一日的经历中，逐渐拥有属于自己的人生。
 
 *在你与我交谈的间隙，生活从未停止。*
 
@@ -50,17 +50,17 @@
 <a id="install"></a>
 ## 安装
 
-**稳定版 v1.0.2 · Windows**　推荐使用 DSH 0.3.0-rc.4 + AuraBot v1.3.4。该组合已在 AuraBot「试运行」状态下完成大规模会话测试及提示词矛盾审计。
+**稳定版 v1.0.3 · Windows**　推荐使用 DSH 0.3.0-rc.4 + AuraBot v1.3.4。该组合已在 AuraBot「试运行」状态下完成大规模会话测试及提示词矛盾审计。
 
 <a id="versiontest"></a>
-### v1.0.2 双版本验收
+### v1.0.3 双版本验收
 
 | DSH | AuraBot | 市场版全量模拟 | 其中面板权限断言 |
 | --- | --- | ---: | ---: |
-| 0.3.0-rc.4 | v1.3.4 | 28/28 | 21/21 |
-| 0.4.0-rc.2 | v1.3.5 | 28/28 | 21/21 |
+| 0.3.0-rc.4 | v1.3.4 | 30/30 | 21/21 |
+| 0.4.0-rc.2 | v1.3.5 | 30/30 | 21/21 |
 
-本轮在未修改的宿主中加载市场版源码副本，覆盖私聊、群聊、个人活动、人格隔离和重启恢复。面板断言包含在主人私聊用例内，检查本机读写、远程与跨站访问限制、请求方法、大小和旧面板写入。未调用真实模型。
+本轮在未修改的宿主中加载市场版 ZIP，覆盖私聊、群聊、个人活动、人格隔离和重启恢复。面板断言包含在主人私聊用例内，检查本机读写、远程与跨站访问限制、请求方法、大小和旧面板写入。真实模型结果见 TestBench 验收表。
 
 [AuraBot-TestBench](https://github.com/ChenXingLing/Meanwhile/blob/main/AuraBot-TestBench/README.md) 使用合成消息和模拟 QQ 网关，未验证真实 QQ 投递、风控或完整桌面环境。测试工具不随插件安装。
 
@@ -86,6 +86,7 @@
 | --- | --- | --- |
 | 语音合成 | Breeze TTS 2，使用 `Breeze-TTS-2.cpp` 加载 `breeze-tts-2-q8_0.gguf` | [mynya/jingjing-voice](https://github.com/mynya/jingjing-voice) |
 | 本地绘画 | ComfyUI + Krea 2 Turbo，主模型 `krea2_turbo_int8_convrot.safetensors`，文本编码器 `qwen3vl_4b_fp8_scaled.safetensors`，VAE `qwen_image_vae.safetensors` | [idle-paint 的生图工作流](https://github.com/aureth-labs/dsh-aurabot-qq-mods/tree/main/modules/idle-paint) |
+| 角色 LoRA（可选） | idle-paint 使用大肥鱼权重 `deepseek_whale_girl_outfits_krea2_character_r32_clean.safetensors` 作为 `@self`，仅本人出镜时加载。 | DSH 自动部署可能下载失败，可[手动下载](https://civarchive.com/models/2697171?modelVersionId=3370723)后加入 LoRA 链。 |
 
 **动态语气需要额外的宿主补丁。** 原版 AuraBot 无法把 `<voice tone="…">` 中的语气传给 Breeze。可单装 02 启用动态语气。[补丁验收](#versiontest)使用模拟 Breeze 服务，未验证音质。市场版可直接接入本地绘画服务，无需另外启用 idle-paint。
 
@@ -177,7 +178,7 @@
 
 | 设置 | 触发与内容 | 关闭后 |
 |---|---|---|
-| 记录机器人自己的经历 | 完成活动、阅读、创作时记录自身经历，试运行也可能写入 | 插件活动记录保留 |
+| 记录 TA 自己的经历 | 完成活动、阅读、创作时记录自身经历，试运行也可能写入 | 插件活动记录保留 |
 | 记录重要照顾 | 仅主人私聊且本轮唯一发送者确认是主人时记录，不计面板照顾。面板照顾仍影响身体与心情 | 仍影响身体状态 |
 | 空间发表记忆与回看复习 | 真实发表成功后记录短说说或作品标题、章节，回看只复习已有匹配项 | 仍可发表、回看 |
 | 日记取材与回看复习 | 写作时参考宿主记忆，回看时最多复习两条核实过的匹配项 | 仍可从聊天流水取材、写作与重读 |
@@ -200,12 +201,17 @@
 <a id="models"></a>
 ### 本地模型配置
 
-服务已经启动时可直接连接，无需设置启动目录。需要由插件启动时，在 Windows 用户环境变量中填入本机绝对目录，重启 DSH 后再开启对应的按需启动。请只使用自己信任的程序和模型。
+**插件支持按需自动启动和释放本地模型服务。** 在设置面板填写可信的本机绝对目录，打开对应的按需启动开关并保存。下次调用时，如果服务离线，插件会自动启动它。无需设置 Windows 环境变量或重启 DSH。旧版用户请将原路径填入面板。
 
-| 环境变量 | 根目录下的文件 |
+- **生图** · 开启本地 Krea2，关闭「画完保留进程」后，绘画结束且队列空闲时自动退出，释放显存。
+- **语音** · 按「空闲后退出」设置释放，默认 10 分钟，填 0 保持运行。更换路径前请先停止插件启动的服务。
+
+插件只自动关闭自己启动的进程。连接已运行的服务可留空目录，使用本地参考 WAV 时仍需填写语音根目录。
+
+| 设置面板入口 | 根目录下的文件 |
 |---|---|
-| `MEANWHILE_DRAW_DIR` | `venv/Scripts/python.exe`、`ComfyUI/main.py` |
-| `MEANWHILE_VOICE_DIR` | C++ 使用 `Breeze-TTS-2.cpp/breeze-server.exe` 及其 models 子目录，Torch 使用 `breeze-tts/.venv/Scripts/python.exe` 和根目录下的 `models/breeze-tts-2` |
+| 创作 → 生图引擎 → 生图根目录 | `venv/Scripts/python.exe`、`ComfyUI/main.py` |
+| 语音 → 模型 → 语音根目录 | C++ 使用 `Breeze-TTS-2.cpp/breeze-server.exe` 及其 models 子目录，Torch 使用 `breeze-tts/.venv/Scripts/python.exe` 和根目录下的 `models/breeze-tts-2` |
 
 参考音频放在语音根目录的 `refs/`，在「语音 → 音色」填写 WAV 文件名和转录。默认不含参考音色。角色 LoRA 可在生图引擎的配方中单独写一行 `@self character.safetensors:0.6`，仅当构思明确标记本人出镜时加载。
 
@@ -215,7 +221,7 @@
 | 功能 | 目标及数据 |
 |---|---|
 | 阅读 | `tieba.baidu.com`、`www.zhihu.com`、`www.xiaohongshu.com` 及页面所需登录、静态资源与跳转服务。浏览器独立保存站点登录状态，提取候选和正文供阅读与模型总结。 |
-| 知识库 | `cnmeme.wiki`、`zh.moegirl.org.cn` 用于检索或更新。手动下载萌百数据集访问 `hf-mirror.com` 及其下载重定向地址。 |
+| 知识库 | 梗库不随包分发。点击「从梗站全量导入」后通过[梗 Wiki 公开接口](https://cnmeme.wiki/developers/api/reference)分页获取词条摘要、标签和别名。中断可续传，完成后默认定时增量同步。萌百检索访问 `zh.moegirl.org.cn`。手动下载萌百数据集访问 `hf-mirror.com` 及其下载重定向地址。 |
 | 米缸 | 开启后通过 DSH 的 DeepSeek 登录服务或向 `api.deepseek.com/user/balance` 提交对应 API 授权查询余额。群聊吐槽另行授权，不提供余额数字。 |
 | 绘画自查 | 视觉自查默认开启。完整生成图可能体现私人日记或聊天灵感，出图后交给宿主配置的视觉模型，重画后最多再送检一次。可在画室关闭自查。 |
 | 观点匹配 | 观点检索默认开启。索引使用观点和主题，匹配使用待匹配文本末尾最多 400 字。优先使用宿主记忆向量服务，否则请求配置地址的 /embeddings，默认 http://127.0.0.1:11434/v1/embeddings。远端服务会收到相应内容。可关闭观点功能，模型重排另有开关。 |

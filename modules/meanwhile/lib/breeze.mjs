@@ -9,10 +9,11 @@ import {setTimeout as wait} from 'node:timers/promises'
 import {policy} from './scene.mjs'
 import {groupLevel} from './group.mjs'
 
-const root=process.env.MEANWHILE_VOICE_DIR||'',refs=isAbsolute(root)?join(root,'refs'):''
+import {modelPath} from './core/model-path.mjs'
+const refDir=dir=>dir?join(modelPath(dir),'refs'):''
 const names={cpp:'Breeze.cpp Q8',torch:'Breeze 官方 PyTorch'}
 const profile={instruction:'',scale:2,seed:42,random:false,ref:'',transcript:''}
-export const defaults={enabled:false,dynamic:true,limit:60,engine:'cpp',autoStart:false,idle:10,timeout:90,record:false,
+export const defaults={modelDir:'',enabled:false,dynamic:true,limit:60,engine:'cpp',autoStart:false,idle:10,timeout:90,record:false,
   cpp:{...profile,port:8780,voiceId:''},torch:{...profile,port:8772}}
 function options(input={}){
   const out={}
@@ -25,6 +26,7 @@ function options(input={}){
   return out
 }
 function validate(o){
+  o.modelDir=modelPath(o.modelDir)
   const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max
   if(!Object.hasOwn(names,o.engine)||!integer(o.limit,10,120)||!integer(o.idle,0,120)||!integer(o.timeout,10,180))throw Error('请检查引擎、语气长度、空闲时间或超时')
   for(const k of ['enabled','dynamic','autoStart','record'])if(typeof o[k]!=='boolean')throw Error('开关格式错误')
@@ -38,8 +40,10 @@ function validate(o){
   }
   return o
 }
-async function reference(ref){
-  if(!refs||!ref||!ref.toLowerCase().endsWith('.wav')||/^[\\/]{2}/.test(ref))throw Error('请填写参考目录内的 WAV 文件')
+async function reference(ref,dir){
+  const refs=refDir(dir)
+  if(!refs)throw Error('请先在语音 → 模型填写语音根目录')
+  if(!ref||!ref.toLowerCase().endsWith('.wav')||/^[\\/]{2}/.test(ref))throw Error('请填写参考目录内的 WAV 文件')
   const base=await realpath(refs),file=await realpath(resolve(base,ref)),rel=relative(base,file)
   if(isAbsolute(rel)||rel.startsWith('..')||!(await stat(file)).isFile()||(await stat(file)).size>12*1024*1024)throw Error('请选择参考目录内 12 MB 以内的 WAV')
   const data=await readFile(file)
@@ -65,8 +69,9 @@ async function probe(port){
     return {status:v.busy?'忙碌':'就绪',online:true,busy:!!v.busy,rate:v.sample_rate}
   }catch(e){return {status:e.cause?.code==='ECONNREFUSED'?'离线':'探测失败'}}
 }
-function launch(key,port){
-  if(!refs)throw Error('请先将 MEANWHILE_VOICE_DIR 设置为本地绝对路径')
+function launch(key,port,dir){
+  const root=modelPath(dir)
+  if(!root)throw Error('请先在语音 → 模型填写语音根目录')
   const args=['--host','127.0.0.1','--port',String(port)]
   const flags={windowsHide:true,stdio:'ignore',shell:false}
   if(key==='cpp'){
@@ -119,14 +124,14 @@ export function createBreeze(api,cfg,body,art,refresh){
   api.onDispose(()=>{closed=true;clearTimeout(timer);abort?.abort();owned?.child.kill();rows=[]})
   async function ready(key,o,start,deadline){
     const port=o[key].port
-    if(owned&&(owned.key!==key||owned.port!==port))throw Error('请先停止插件已启动的另一个服务')
+    if(owned&&(owned.dir!==o.modelDir||owned.key!==key||owned.port!==port))throw Error('请先停止插件已启动的另一个服务')
     let state=await probe(port)
     if(closed)throw Error('插件已卸载')
     if(state.online)return state
     if(!start)throw Error('本地服务'+state.status+'，请先启动或开启自动启动')
     if(!owned&&state.status==='离线'){
-      const child=launch(key,port)
-      owned={child,key,port}
+      const child=launch(key,port,o.modelDir)
+      owned={child,key,port,dir:o.modelDir}
       const reset=()=>{if(owned?.child===child)owned=null}
       child.once('error',reset);child.once('exit',reset)
     }
@@ -163,7 +168,7 @@ export function createBreeze(api,cfg,body,art,refresh){
         if(instruction)data.set('instruction',instruction)
         if(p.voiceId)data.set('voice_id',p.voiceId)
         else if(p.ref.trim()){
-          data.set('ref_audio',new Blob([await reference(p.ref.trim())],{type:'audio/wav'}),'reference.wav')
+          data.set('ref_audio',new Blob([await reference(p.ref.trim(),o.modelDir)],{type:'audio/wav'}),'reference.wav')
           data.set('ref_text',p.transcript.trim())
         }
         if(closed||Date.now()>=deadline||!preview&&!active())throw Error('合成已取消或超时')
@@ -197,19 +202,19 @@ export function createBreeze(api,cfg,body,art,refresh){
     try{
       if(req?.headers?.['sec-fetch-site']==='cross-site')throw Error('请从面板操作')
       const b=req?.method==='POST'?await api.core.http.body(req):{}
-      const o=b.settings?validate(options(b.settings)):settings()
+      const o=b.settings&&b.action!=='stop'?validate(options(b.settings)):settings()
       let sample,health,message
       if(b.action==='save'){
-        if(busy||owned&&(owned.key!==o.engine||owned.port!==o[owned.key].port))throw Error('请等待任务结束，并先停止旧服务再切换')
+        if(busy||owned&&(owned.dir!==o.modelDir||owned.key!==o.engine||owned.port!==o[owned.key].port))throw Error('请等待任务结束，并先停止旧服务再切换')
         api.saveSettings({breeze:o});if(!o.record){rows=[];if(logFile)put(logFile,rows)}
         schedule();refresh();message='已保存语音设置'
-      }else if(b.action==='reference')sample=audio(await reference(o[o.engine].ref))
+      }else if(b.action==='reference')sample=audio(await reference(o[o.engine].ref,o.modelDir))
       else if(b.action==='preview')sample=audio((await synth(b.text,b.tone,o,true)).wav)
       else if(b.action==='start')await exclusive(()=>ready(o.engine,o,true,Date.now()+o.timeout*1000))
       else if(b.action==='stop'){stop();message='已请求停止插件管理的进程'}
       else if(b.action==='clear'){rows=[];if(logFile)put(logFile,rows);lastError=''}
       if(['status','start','stop'].includes(b.action))health=Object.fromEntries(await Promise.all(Object.keys(names).map(async k=>[k,await probe(o[k].port)])))
-      return {ok:true,supportsTone,settings:o,health,sample,message,refs,rows,lastError,busy,owned:owned?.key,
+      return {ok:true,supportsTone,settings:o,health,sample,message,refs:refDir(o.modelDir),rows,lastError,busy,owned:owned?.key,
         native:!!api.config().voice?.enabled,module:!!api.use('voice'),active:active(),names}
     }catch(e){return {ok:false,message:String(e.message||e).slice(0,180)}}
   },{access:'panel'})

@@ -1,6 +1,7 @@
 // Krea2 graph and ComfyUI client adapted from idle-paint (LICENSE-idle-paint).
 import {spawn} from 'node:child_process'
-import {join,isAbsolute} from 'node:path'
+import {join} from 'node:path'
+import {modelPath} from './core/model-path.mjs'
 import {existsSync} from 'node:fs'
 import {setTimeout as sleep} from 'node:timers/promises'
 export const recipe=
@@ -17,12 +18,15 @@ export const recipe=
   "loraList": "# Krea-2 配方。一行一个，格式：路径:强度\nKrea2/botanKrea2_turboBf16V00_r128.safetensors:0.68\nKrea2/krea2_z3zz4-k2-5_c1-st6000.safetensors:0.60\nKrea2/krea2_houtei9_style_8000.safetensors:0.50\nKrea2/krea2_SushiSpin-Style.safetensors:0.45\nKrea2/krea2_AddMicroDetails_Krea2_v1.safetensors:0.40",
   "size": "832x1216"
 }
-const root=process.env.MEANWHILE_DRAW_DIR||''
-const python=join(root,'venv/Scripts/python.exe'),main=join(root,'ComfyUI/main.py')
+function installation(dir){
+  const root=modelPath(dir)
+  return {root,python:join(root,'venv/Scripts/python.exe'),main:join(root,'ComfyUI/main.py')}
+}
 const comfyUrl='http://127.0.0.1:8188'
 const fetch=(url,opts)=>globalThis.fetch(url,{...opts,redirect:'error'})
-export async function status(){
-  const installed=isAbsolute(root)&&existsSync(python)&&existsSync(main)
+export async function status(dir){
+  const {root,python,main}=installation(dir)
+  const installed=!!root&&existsSync(python)&&existsSync(main)
   try{
     const r=await fetch(comfyUrl+'/queue',{signal:AbortSignal.timeout(2500)})
     const q=await r.json()
@@ -217,10 +221,11 @@ export function localPainter(api){
   api.onDispose(()=>{closed=true;if(!drawing)release().catch(()=>{})})
   async function start(o){
     clearTimeout(timer)
-    const q=await status()
+    const q=await status(o.modelDir)
     if(q.online)return
     if(!o.autoStart||!q.installed)throw Error('ComfyUI 未运行或安装路径不可用')
     if(!child){
+      const {root,python,main}=installation(o.modelDir)
       const proc=spawn(python,[main,'--listen','127.0.0.1','--port','8188','--preview-method','auto','--cuda-malloc'],{cwd:join(root,'ComfyUI'),windowsHide:true,stdio:'ignore'})
       child=proc
       const reset=()=>{if(child===proc)child=null}

@@ -7,11 +7,12 @@ import {chatAllowed,sharingOn,shareBlock,submitShare} from './sharing.mjs'
 import {existsSync,readFileSync,mkdirSync,unlinkSync} from 'node:fs'
 import {join,basename} from 'node:path'
 import {randomUUID} from 'node:crypto'
+import {modelPath} from './core/model-path.mjs'
 import {recipe,localPainter,status} from './paint.mjs'
 import {readDocxText} from './docx.mjs'
 import {groupLevel} from './group.mjs'
 import {policy} from './scene.mjs'
-export const defaults={...recipe,localKrea:false,enabled:false,autoStart:false,keepRunning:false,selfCheck:true,limit:2,requestLimit:4,gap:90,
+export const defaults={...recipe,modelDir:'',localKrea:false,enabled:false,autoStart:false,keepRunning:false,selfCheck:true,limit:2,requestLimit:4,gap:90,
   readArt:50,diaryArt:50,cover:50,illustrate:25,story:15,owner:true,groups:'',space:false,dailySpace:true,dailyLife:true,spaceHour:20,spaceOriginal:true,spaceFan:false,done:50,draft:10}
 const minute=60000,roll=p=>Math.random()*100<p
 export function artSubjects(o,life,works,days){
@@ -405,8 +406,9 @@ export function studio(api,cfg,life,dir,body,links,journal,save,record){
           if(!(next[k]>=min&&next[k]<=max)||k!=='krea2Cfg'&&!Number.isInteger(next[k]))throw Error(k+' 超出范围')
         }
         if(!['832x1216','1216x832','1024x1024'].includes(next.size)||!/^[\d\s,，]*$/.test(next.groups))throw Error('尺寸或群号错误')
+        next.modelDir=modelPath(next.modelDir)
         api.saveSettings({studio:next});message='画室设置已保存'
-      }else if(b.action==='status')connection=await status()
+      }else if(b.action==='status')connection=await status(opts().modelDir)
       else if(b.action==='draw'){
         if(!b.prompt?.trim())throw Error('请填写画面描述')
         if(!artBrief(b.prompt).clean)throw Error('请填写画面描述')

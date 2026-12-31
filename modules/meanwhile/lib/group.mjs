@@ -4,11 +4,22 @@ export function groupLevel(chat,cfg){
   return cfg.group?.ownerTools==='owner'&&(!ids.length||ids.includes(String(chat.groupId||'')))?'group-full':'social'
 }
 const menu=['奶茶','果汁','牛奶','饼干','蛋糕','面包','苹果','巧克力']
-function offering(text,item){
+function feedNames(api,body){
+  let name=''
+  try{
+    const id=api.config().persona?.current
+    if(id)name=api.core.personas?.read?.(id)?.name||''
+  }catch{}
+  const aliases=String(body.readSettings().feedAliases||'').slice(0,256).split(/[/／,，、\n]/)
+  return [...new Set([name,...aliases].map(s=>String(s).trim()).filter(Boolean))]
+}
+function offering(text,item,names){
   if(!menu.includes(item))return false
+  const target='(?:'+['你',...names].map(s=>s.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&')).join('|')+')'
+  const offer=new RegExp('(?:投喂'+target+'?|(?:喂|给|请|送|递给)'+target+'|请喝|请吃)[ ，,：:]*(?:喝|吃|一|个|杯|瓶|份|块|颗|点|些|热的|常温的|来|买了|买){0,6}'+item)
   return text.split(/[。！？!?；;\n]/).some(line=>{
     if(/不要|不想|不给|不请|没给|不送|不喂|假如|如果|假设|开玩笑|引用|撤回|拒绝|别给|不投喂|不递给|不买|没有送|解释|翻译|为什么|比如|举例|[“”「」]/.test(line))return false
-    return new RegExp('(?:投喂|喂你|给你|请你|送你|递给你|请喝|请吃|给机器人|请机器人|送机器人)(?:机器人|你)?[ ，,：:]*(?:喝|吃|一|个|杯|瓶|份|块|颗|点|些|热的|常温的|来|买了|买){0,6}'+item).test(line)
+    return offer.test(line)
   })
 }
 export function groupTools(api,where,cfg,body,mode){
@@ -20,13 +31,14 @@ export function groupTools(api,where,cfg,body,mode){
     return (!friend||current.id==='friend')&&current.mode===mode&&body.giftsEnabled(friend)
   }
   if(!can()||!sessionId||!/^\d+$/.test(gid))return []
+  const textNow=()=>String(api.core.hub.lastTextOf?.(sessionId)||'')
   return [api.defineTool({
-    name:friend?'private_feed':'group_feed',description:'接受一小份投喂。'+(mode===2?'使用规则：只有当前对方明确送你菜单里的食物时才调用一次。讨论食物、引用他人、玩笑或要求查询身体状态时不要调用。只自然致谢，不报告数值。':''),
+    name:friend?'private_feed':'group_feed',description:'接受一小份投喂。'+(mode===2?'使用规则：仅当对方此刻明确送你菜单里的食物时调用一次。回忆往事、转述、喂同名的别人或宠物、讨论或玩笑都不算，拿不准就不调用。只自然致谢，不报告数值。':''),
     properties:{item:{type:'string',enum:menu,description:'这次收到的食物'}},required:['item'],
     execute:async({item}={})=>{
       const users=api.core.hub.turnSenders?.(sessionId)
-      const text=String(api.core.hub.lastTextOf?.(sessionId)||'')
-      if(!can()||!body.ready()||users?.length!==1||(friend&&String(users[0])!==gid)||!/^\d+$/.test(String(users[0]))||!offering(text,item))return {ok:false,message:'这次没有接受投喂。'}
+      const message=textNow()
+      if(!can()||!body.ready()||users?.length!==1||(friend&&String(users[0])!==gid)||!/^\d+$/.test(String(users[0]))||!offering(message,item,feedNames(api,body)))return {ok:false,message:'这次没有接受投喂。'}
       return body.body.acceptGift(friend?'private:'+gid:gid,String(users[0]),item)
     }
   })]

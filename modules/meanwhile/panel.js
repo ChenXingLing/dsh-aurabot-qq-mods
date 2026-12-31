@@ -478,6 +478,8 @@ return function RealLifePanel({ periodLocked, settings = {}, draftSettings, setS
     h(
       Card,
       {title:'生活模式与聊天防打扰规则',desc:'控制她平时如何自理、是否在群聊生效、跟主人聊天时如何暂缓离开，以及急事连发几条强制秒回。',},
+      h(Row,{label:'投喂称呼关键词',hint:'群聊和白名单私聊自动识别当前人格卡名称。其他称呼用 / 分隔，留空可取消额外称呼。关键词只用于触发 AI 自动判断，不会直接触发投喂。'},
+        h('input',{type:'text',className:'ab-input',maxLength:256,value:curCfg.feedAliases??'',placeholder:'大肥鱼/肥鱼/小鲸鱼/鲸鱼/鱼鱼',onChange:e=>putCfg({feedAliases:e.target.value})})),
       toggle('groupEnabled','在群聊中也启用','暂离和睡眠时群聊静默，群内 @ 不唤醒。群聊场景关闭时仍同步作息，但不注入上下文和工具。'),
       curCfg.groupEnabled&&toggle('groupRead','群聊现场阅读','仅清醒时开放已登录且在生活活动中启用的平台。选一篇读正文并返回摘要，不消耗自主生活额度。'),
       curCfg.groupEnabled&&curCfg.groupRead&&Object.entries({tieba:'贴吧',zhihu:'知乎',xhs:'小红书'}).map(([site,name])=>h(Row,{key:'groupRead_'+site,label:'群聊 · '+name},h(Switch,{on:!!curCfg['groupRead_'+site],onChange:v=>putCfg({['groupRead_'+site]:v})}))),
@@ -970,7 +972,7 @@ const fieldHelp = {
   groupShareChance:'默认 0。只在宿主已允许、开放近况且未静音的群里随机选一个，遵守群静默、冷却和小时上限。可分享阅读感想，不贴原文。',
   friendShareChance:'默认 0。只从宿主白名单且已开放近况的非主人私聊中选一位。不发私人日记、小说原文和内心独白。',
   recallLife: '按话题提示近况，也允许主动查阅。主人可查画作构思、小说章节和读过的帖子原文与感想。群聊、白名单仅可查概括近况及授权作品片段，另受生活话题开关控制。关闭后仍保存历史。',
-  advisorEnabled: '仅在主人私聊的两个暧昧阶段和初热恋阶段提供。机器人按氛围自行决定是否咨询，调用时通常额外请求一次模型。需开启关系联动和当前场景工具。',
+  advisorEnabled: '仅在主人私聊的两个暧昧阶段和初热恋阶段提供。TA 按氛围自行决定是否咨询，调用时通常额外请求一次模型。需开启关系联动和当前场景工具。',
   bondEnabled: '影响主人私聊的关系提示、活动决策、日记和主动分享。关闭会暂停自动评估，保留已有关系进度。',
   autoCheckEnabled: '按近两天最多 36 条主人私聊评估关系。每次评估会调用模型，调试模式下暂停自动评估。',
   checkIntervalHours: '上次评估完成或手动调整阶段后，至少等这么久才会再次自动评估。手动评估无需等待。',
@@ -983,19 +985,19 @@ const fieldHelp = {
   userGender: '默认不指定，不推断主人性别。与角色性别一起决定关系模板中的同性或异性描述。',
   herMbti: '用于提示角色如何表达。选择“不指定”会省略这一项，不会自动推断人格。',
   userMbti: '作为理解主人沟通偏好的线索。语气提示和军师可参考，留空则省略，不修改星图。',
-  onDemandLight: '主人私聊中，由机器人根据上下文查阅阶段语气、心情和 MBTI。已有冲突记录会作为背景提示。临时判断不改存档。',
-  onDemandDeep: '允许机器人按需查阅深入回应模板。与语气提示共用只读工具，两项都关闭时移除该工具。独立于恋爱军师。',
+  onDemandLight: '主人私聊中，由 TA 根据上下文查阅阶段语气、心情和 MBTI。已有冲突记录会作为背景提示。临时判断不改存档。',
+  onDemandDeep: '允许 TA 按需查阅深入回应模板。与语气提示共用只读工具，两项都关闭时移除该工具。独立于恋爱军师。',
   cleanReplies: '发送主人私聊回复前，清理残留的 ACP、DSML 和部分 HTML 标签。经常讨论网页代码时建议关闭。',
   onDemandNeutralAt: '低于这个值视为低落，主动分享概率乘 0.4。只调整本插件的判断，不改变宿主心情。',
   onDemandWarmAt: '达到这个值视为愉快，主动分享概率乘 1.1。两条阈值之间为平稳，相等时没有平稳区间。',
-  spaceReviewChance:'默认 12%。通过后仍由机器人选择。0 仅保留手动和主人私聊触发。读取当前 QQ 最近 20 条说说中的随机一条文字内容，可能包含手动发布或其他人格的旧帖。只写私人感想，不主动分享。',
-  rereadChance:'默认 12%。每轮自主找乐子先抽一次，通过后仍由机器人选择。0 只允许手动或主人私聊工具触发，100 每轮可选。旧日记不含当前作息日，每篇等概率。',
+  spaceReviewChance:'默认 12%。通过后仍由 TA 选择。0 仅保留手动和主人私聊触发。读取当前 QQ 最近 20 条说说中的随机一条文字内容，可能包含手动发布或其他人格的旧帖。只写私人感想，不主动分享。',
+  rereadChance:'默认 12%。每轮自主找乐子先抽一次，通过后仍由 TA 选择。0 只允许手动或主人私聊工具触发，100 每轮可选。旧日记不含当前作息日，每篇等概率。',
   rereadShare:'默认 70%。自主回看后只分享心情，主人私聊使用此概率。群聊、白名单私聊仍受各自概率上限约束。关闭的渠道不开放，仍受总开关、心情、关系、冷却与网关限制。面板和聊天工具触发不主动发送。',
   diaryAuto: '需开启生理与睡眠作息。正式就寝前写一次，完成或失败后入睡。午睡、白天补觉、测试睡眠及同夜回笼觉不触发。已手写则跳过，关闭后仍可手写。',
   fanEnabled: '开新书时可从星图选人物原型。关闭后新书使用原创角色，已保存的角色设定继续沿用。',
   fanChance: '每本书首次动笔时抽一次。即使设为 100%，星图不可用或人数不足时也会写原创。',
   ownerCast: '允许主人作为星图候选人参与抽选，不保证每本书都会出现。',
-  selfCast: '选出星图人物后仍有空位时，有一半机会加入机器人自身的角色原型。',
+  selfCast: '选出星图人物后仍有空位时，有一半机会加入 TA 自己的角色原型。',
   aliases: '开启后使用虚构姓名。关闭后，星图中的昵称或名字可能随创作提示发送给模型。',
   preferClose: '提高星图亲密度较高、互动次数较多的人物被选中的概率，其他候选人仍有机会。',
   preferRecent: '过去 7 天有互动记录的人物会获得额外选角权重，可与熟悉度偏好叠加。',
@@ -1034,7 +1036,7 @@ const icons={
   小说:'✍️',画室:'🖌️',作品库:'🖼️',分享:'📤',生图引擎:'⚙️',权限:'🔐',本地梗库:'🤣',萌娘百科:'🌸',观点库:'💭',
   基础:'🎙️',模型:'⚙️',音色:'🎵',演绎试听:'🎧',运行记录:'📋',插件调用:'🧩',宿主会话:'💬',状态预览:'🔍',诊断:'🩺',
   快照与导入导出:'📦',数据管理:'🗂️',当前人格:'👤',其他人格与复制:'👥',断粮保底:'🛟',监测与阈值:'📉',
-  最近事件:'🕒',最近联动:'🔗',关系提示词:'📝',闲时画画:'🖌️',阅读记录:'📑',正文:'📄',机器人的感想:'🐳',心情:'🌈'
+  最近事件:'🕒',最近联动:'🔗',关系提示词:'📝',闲时画画:'🖌️',阅读记录:'📑',正文:'📄','TA 的感想':'🐳',心情:'🌈'
 }
 const iconFor=name=>Object.hasOwn(icons,name)?h('span',{'aria-hidden':true},icons[name]+' '):null
 const style={minWidth:0,maxWidth:'100%',boxSizing:'border-box'}
@@ -1094,6 +1096,12 @@ function KnowledgePanel({toast}){
     try{await fn()}catch(e){setMsg(e.message)}finally{setBusy(false)}
   }
   useEffect(()=>{action(load)},[])
+  const sync=data?.importing
+  useEffect(()=>{
+    if(page!=='本地梗库'||!sync?.running)return
+    const timer=setInterval(()=>request('/local/import-status').then(r=>setData(old=>({...old,total:r.total,importing:r}))).catch(e=>setMsg(e.message)),3000)
+    return ()=>clearInterval(timer)
+  },[page,sync?.running])
   const dataset=data?.moe?.dataset
   useEffect(()=>{
     if(page!=='萌娘百科'||!dataset?.busy)return
@@ -1111,7 +1119,7 @@ function KnowledgePanel({toast}){
   const num=(k,label,min,max,step=1)=>field(label,inputBox({type:'number',style:{...style,width:100},min,max,step,value:config[k],onChange:e=>change({[k]:e.target.value===''?'':Number(e.target.value)})}),min+' ~ '+max,k)
   const run=(path,body)=>action(async()=>{
     const r=await request(path,body)
-    setMsg(r.text||r.message||(path.endsWith('/match')?r.items.map(x=>x.text+' · '+x.sim).join('\n')||'没有匹配观点':r.added!==undefined?'新增 '+r.added+' 条，合并 '+(r.merged||0)+' 条':r.merged?'已合并相似观点':'已完成'))
+    setMsg(r.running?'':r.text||r.message||(path.endsWith('/match')?r.items.map(x=>x.text+' · '+x.sim).join('\n')||'没有匹配观点':r.added!==undefined?'新增 '+r.added+' 条，合并 '+(r.merged||0)+' 条':r.merged?'已合并相似观点':'已完成'))
     if(body){if(path.endsWith('/add')){setText('');setTopic('')};await load()}
   })
   const search=(label,path)=>btn(label,()=>q.trim()&&run(path+encodeURIComponent(q.trim()),{}))
@@ -1130,10 +1138,12 @@ function KnowledgePanel({toast}){
     toggle('opinionsGroup','群聊 · 观点匹配','普通群和主人权限群共用。观点可能来自私人经历，留意手动填写的内容。'),
     toggle('opinionsFriend','白名单私聊 · 观点匹配','独立于群聊。只用于聊天表达，不开放查看、增删或归纳工具。'))
   if(page==='本地梗库')return card(icons[page],page,tools,data.errors.local?null:h('div',null,
-    h('h4',null,'本地 '+data.total+' 条'+(data.importing.running?' · 导入中，点击刷新查看进度':'')),
+    h('h4',null,'本地 '+data.total+' 条'+(data.importing.running?' · 同步中':'')),
+    sync.progress&&note((sync.progress.since?'增量':'全量')+' · 已读取 '+sync.progress.fetched+' 条，新增 '+sync.progress.inserted+' 条'+(sync.running?'':sync.progress.done?' · 已完成':' · 已暂停，点击对应按钮继续 '+(sync.progress.error||''))),
+    note('从梗站分页读取全部公开词条的摘要、标签和别名，不下载图片。中断后可继续，手动添加的词条不会被覆盖。'),
     toggle('hints','自动提示命中的梗','聊天命中后最多附两条简短解释。关闭仍可手动调用查询工具。'),
-    toggle('autoSync','定时补充新梗','已有词条时，启动约 30 秒后和每 12 小时检查一次。默认开启。'),
-    h('div',{style:flex},btn('从梗站导入',()=>run('/local/import',{})),btn('补充新梗',()=>run('/local/sync',{}))),
+    toggle('autoSync','定时补充新梗','完成新版全量导入后，启动约 30 秒后和每 12 小时检查一次。默认开启。'),
+    h('div',{style:flex},btn('从梗站全量导入',()=>run('/local/import',{})),btn('增量同步',()=>run('/local/sync',{}))),
     h('div',{style:flex},searchInput(q,setQ,'关键词或缩写'),search('本地试查','/local/peek?q=')),
     h('div',{style:flex},searchInput(topic,setTopic,'梗名'),searchInput(text,setText,'梗的含义或用法'),btn('添加词条',()=>run('/local/add',{title:topic,text}))),
     list(data.manual,x=>[h('span',{style:{flex:1}},x.title+' · '+x.preview),del('/local/del',{title:x.title})])))
@@ -1314,7 +1324,7 @@ return function Panel({ toast }) {
         entry.opinion&&note((entry.opinionSaved?'已写入或合并观点 · ':'未写入观点库 · ')+entry.opinion),
         entry.material&&h('details',null,h('summary',null,'实际提交的阅读材料'),plain(entry.material)),
         entry.text?block(entry.source==='自主生活'?'用于回味的阅读材料':entry.source==='面板玩一次'?'手动执行结果（面板）':'返回给聊天工具的内容',plain(entry.text)):entry.summary||entry.error?null:note(entry.source==='面板试读'?'仅试读，没有发送给模型。':'尚未使用或本次活动中断。'),
-        entry.reflection&&block('机器人的感想',plain(entry.reflection)),
+        entry.reflection&&block('TA 的感想',plain(entry.reflection)),
         btn('删除这次记录',()=>{if(window.confirm('仅删除本次阅读记录，保留标题缓存、灵感、观点与会话。'))loadReadLog(log.page,entry.id)}))))
   }
   const [config,setConfig]=useState(null)
@@ -1602,7 +1612,7 @@ return function Panel({ toast }) {
         num('yellow','黄线','余额不高于此值时，偶尔在主人私聊中提供体感。'),
         num('red','红线','大于零且低于黄线。进入红线后可自主联系主人，也可沉默。')),
       block('情境与联动',num('hours','主动判断冷却（小时）','1～72，沉默也计入冷却。主人来信后本轮停止主动询问。'),
-        num('wake','惊醒概率（%）','0～100，红线期间睡眠中只抽取一次。惊醒会真实结束睡眠，是否开口由机器人决定。'),
+        num('wake','惊醒概率（%）','0～100，红线期间睡眠中只抽取一次。惊醒会真实结束睡眠，是否开口由 TA 决定。'),
         toggle('group','允许群聊吐槽','仅限宿主授权且已开放的群聊，随聊天提供脱敏提示，不主动群发。'),
         num('wait','等待主人（分钟）','1～1440，从首次主动判断起算，没有私聊回应才开放群聊提示。'),
         toggle('mood','心情联动','红线 −1，恢复 +1，受原生联动每日额度限制。'),
@@ -1630,11 +1640,11 @@ return function Panel({ toast }) {
       block('人格与记忆',n.warning&&note(n.warning),
         setting('persona','参考人格风格','从当前人格卡筛选简短的性格、爱好和语气描述，用于私人创作、日记、梦境、观点及军师。不会改写人格卡。'),
         setting('spaceMemory','空间发表记忆与回看复习','本插件真实发表成功后将短说说或作品标题、章节记入当前人格的自身经历，可能在聊天中被想起。回看仅加深已有匹配记忆，不导入旧帖。关闭不影响回看活动本身。'),
-        setting('ownEvents','记录机器人自己的经历','默认开启。通过 AuraBot 的经历接口记录阅读摘要、创作进度、休息与零食等，不绑定到主人的人物档案。可能出现在主人私聊的近期经历中。不会提交日记、内心独白或聊天原文。'),
+        setting('ownEvents','记录 TA 自己的经历','默认开启。通过 AuraBot 的经历接口记录阅读摘要、创作进度、休息与零食等，不绑定到主人的人物档案。可能出现在主人私聊的近期经历中。不会提交日记、内心独白或聊天原文。'),
         setting('diaryMemory','日记取材与回看复习','默认开启。写日记时参考宿主聊天梗概、近期私聊印象和事实，保留记忆编号。回看时仅复习确实想起的有效条目，最多两条。关闭后仍按会话从聊天流水取材，不再读取或复习记忆条目。'),
         setting('memory','记录重要照顾','仅控制照顾事件，默认开启。将真实的主人照顾事件提交给原生记忆，同一事件 24 小时内去重。面板投喂和照顾仅标记为面板操作，不写入主人照顾记忆。关闭后不影响宿主自己的聊天记忆。'),
         ...Object.entries({memory:'复制原生记忆',life:'复制生活存档',content:'包含私人日记、作品与阅读记录',logs:'包含插件调试记录'}).map(([k,label])=>
-          (copyOptions.life||!['content','logs'].includes(k))&&flag(label,copyOptions[k],v=>setCopyOptions({...copyOptions,[k]:v}),null,k)),
+          (copyOptions.life||!['content','logs'].includes(k))&&flag(label,copyOptions[k],v=>setCopyOptions({...copyOptions,[k]:v}),null,'copy-'+k)),
         action('快速复制人格',copy,!n.canCopy),
         note('需先在 AuraBot 认领数据。复制后刷新人格列表并切换到试运行副本。不会复制外观、宿主会话、待发送消息或登录凭据。规则设置仍共用。')),
       block('主动交流与作息',
@@ -1660,7 +1670,7 @@ return function Panel({ toast }) {
       if(!r?.ok)throw Error(r?.message||'画室读取失败')
       if(r.work){setPiece(r.work);setArtMsg('');return}
       setArt(r);setPiece(null)
-      setArtMsg(r.connection?(r.connection.installed?'本机文件就绪':'请检查 MEANWHILE_DRAW_DIR')+' · '+(r.connection.online?r.connection.idle?'已连接，队列空闲':'已连接，队列忙':'ComfyUI 未运行'):r.message||'')
+      setArtMsg(r.connection?(r.connection.installed?'本机文件就绪':r.settings.modelDir?'请检查已保存的生图根目录':'未设置生图根目录')+' · '+(r.connection.online?r.connection.idle?'已连接，队列空闲':'已连接，队列忙':'ComfyUI 未运行'):r.message||'')
     }catch(e){setArtMsg(e.message)}finally{setBusy(false)}
   }
   useEffect(()=>{if(tab==='创作')studioCall()},[tab])
@@ -1690,7 +1700,7 @@ return function Panel({ toast }) {
         }})),
         w.src&&h('img',{src:w.src,alt:w.title,style:{display:'block',maxWidth:'100%',maxHeight:640,margin:'12px auto'}}),
         h('p',{style:{whiteSpace:'pre-wrap',lineHeight:1.8}},w.text),
-        w.image&&h('details',null,h('summary',null,w.type+' · 自查 '+w.check+' · 出图 '+w.attempt+' 次'),note((w.engine||'Krea2')+(w.self==null?'':w.self?' · 机器人出镜':' · 未标记本人出镜')),note(w.prompt),w.engine!=='AuraBot'&&note('种子 '+w.seed+' · '+w.params.size+' · '+w.params.steps+' 步 · CFG '+w.params.cfg),w.params.loras&&h('pre',{style:{whiteSpace:'pre-wrap'}},w.params.loras)),
+        w.image&&h('details',null,h('summary',null,w.type+' · 自查 '+w.check+' · 出图 '+w.attempt+' 次'),note((w.engine||'Krea2')+(w.self==null?'':w.self?' · TA 出镜':' · 未标记本人出镜')),note(w.prompt),w.engine!=='AuraBot'&&note('种子 '+w.seed+' · '+w.params.size+' · '+w.params.steps+' 步 · CFG '+w.params.cfg),w.params.loras&&h('pre',{style:{whiteSpace:'pre-wrap'}},w.params.loras)),
         w.book&&!w.withImage&&btn('为这篇补画插图',()=>studioCall({action:'illustrate',id:w.id})),
         field('展示标题',inputBox({value:w.title,maxLength:60,onChange:e=>change('title',e.target.value)})),
         flag('作品已完成',w.done,v=>change('done',v)),
@@ -1712,7 +1722,7 @@ return function Panel({ toast }) {
       setting('groups','允许的群号','多个群号用逗号隔开，留空关闭。须在宿主白名单和开放场景内。未逐件授权时只可主动提及写作或画画，不带标题、正文和图片。同人仍限唯一共同来源群。',true),
       setting('space','QQ 空间总开关','默认关闭。允许自主分享后可自动发帖。须开启宿主空间日记，沿用宿主可见范围。长篇按章连载，微小说一次发完。每次只发下一篇已完成且获准的正文和本篇配图。新写的每章自动标为完成，无需等全书完结。'),
       setting('dailySpace','每日找点东西发空间','每天最多一次模型选题，可以不发。候选包括心情、近 7 天新记录的读帖感想、梦境及对应配图、获准的画作和小说下一篇。不直接发布私人日记。与宿主空间日记各自排程。'),
-      setting('dailyLife','纯日常分享','默认开启。当天有适合公开的已完成活动时，加入每日空间候选。机器人可选最多三件事，只用固定短语拼成文字，不带配图、原文或人物。不会额外发一条。'),
+      setting('dailyLife','纯日常分享','默认开启。当天有适合公开的已完成活动时，加入每日空间候选。TA 可选最多三件事，只用固定短语拼成文字，不带配图、原文或人物。不会额外发一条。'),
       setting('spaceHour','每日选题起始小时','0～23，默认 20 点。睡眠、暂离或冷却时顺延到当天可用时段，跨日不补发。'),
       note(art.spaceStatus||'尚无每日选题记录'),
       setting('spaceOriginal','允许已完成原创发表到 QQ 空间','包括独立绘画和已完成的原创篇章。关闭后仅允许单独授权的已完成原创。'),
@@ -1734,22 +1744,24 @@ return function Panel({ toast }) {
         setting('selfCheck','视觉自查','默认开启。会把生成的完整图片交给宿主配置的视觉模型（可能在远端），重画后再检查一次，可能产生费用。明确 FAIL 且请求额度充足时用当前引擎重画一次，原生接口可能再次计费。未确认或仍失败只保存在本地。')):
       block('生图引擎',
         setting('localKrea','本地 Krea2 总开关','默认关闭。关闭并保存后，画室新任务全部使用 AuraBot 原生生图配置，画面提示词可能发给外部服务并计费。两种引擎失败均不跨引擎重试。'),
-        note('以下配方仅用于本地 Krea2 · 127.0.0.1:8188。自动启动需设置环境变量 MEANWHILE_DRAW_DIR 指向包含 venv 和 ComfyUI 的目录。连接检查不会启动服务。'),
+        setting('modelDir','生图根目录','填写包含 venv 和 ComfyUI 的可信本机绝对路径，保存后生效。仅连接已运行的 127.0.0.1:8188 服务可留空。检查连接使用已保存的路径，不启动服务。'),
         setting('autoStart','按需启动','服务未开启时使用本地 venv 启动，只监听本机。'),
         setting('keepRunning','画完保留进程','关闭时只退出自己启动且队列空闲的进程，释放显存。'),
         field('画布尺寸',select(o.size,{'832x1216':'竖幅 832 × 1216','1216x832':'横幅 1216 × 832','1024x1024':'方形 1024 × 1024'},v=>set('size',v))),
         ...['krea2Unet','krea2Clip','krea2Vae','krea2Sampler','krea2Scheduler'].map((k,i)=>setting(k,['底模','文本编码器','VAE','采样器','调度器'][i],'使用 ComfyUI 中已安装的名称。')),
         setting('krea2Steps','采样步数','1～40，默认 8。'),setting('krea2Cfg','CFG','0.1～15，默认 1。'),
         setting('styleFix','画风前缀','附加到每次正向提示词。',true),setting('krea2Negative','负向提示词','需要避免的内容，可留空。',true),
-        setting('loraList','LoRA 链','每行一个相对模型名:强度，# 开头的行忽略。行首加 @self 和空格的 LoRA 只在构思明确机器人本人出镜时加载。',true),
-        btn('检查本地连接',()=>studioCall({action:'status'})),area(sketch,setSketch,900,3),note('试画按已保存引擎执行，可能计费，不自动分享。直接使用填写的描述，画机器人本人时加上 <self>1</self>，默认不加载角色 LoRA。'),
+        setting('loraList','LoRA 链','每行一个相对模型名:强度，# 开头的行忽略。行首加 @self 和空格的 LoRA 只在构思中明确标注 TA 出镜时加载。',true),
+        note('idle-paint 的大肥鱼角色权重仅供选用。DSH 自动下载失败时可手动下载，按实际路径另加一行，例如 @self Krea2/deepseek_whale_girl_outfits_krea2_character_r32_clean.safetensors:0.6'),
+        h('a',{href:'https://civarchive.com/models/2697171?modelVersionId=3370723',target:'_blank',rel:'noopener noreferrer'},'下载大肥鱼角色 LoRA ↗'),
+        btn('检查本地连接',()=>studioCall({action:'status'})),area(sketch,setSketch,900,3),note('试画按已保存引擎执行，可能计费，不自动分享。直接使用填写的描述，画 TA 时加上 <self>1</self>，默认不加载角色 LoRA。'),
         btn('按已保存引擎试画',()=>studioCall({action:'draw',prompt:sketch})))
     return h('div',null,tabs,note('今日成功 '+art.count+'/'+o.limit+' · 生图请求 '+art.requests+'/'+o.requestLimit+' · '+(art.job?'进行中 · '+art.job:art.error||art.last||'空闲')),note(artMsg),content,
       !['小说','作品库'].includes(artTab)&&btn('保存画室与分享设置',()=>studioCall({action:'settings',patch:o}),true))
   }
 
   const novelPage=()=>block('当前作品',
-      note('机器人每次自己选篇幅。长篇按起承转合写四章，前三章待续，第四章完结。短篇一次写完，不打断长篇。'),
+      note('TA 每次自己选篇幅。长篇按起承转合写四章，前三章待续，第四章完结。短篇一次写完，不打断长篇。'),
       note(state.novel.chapters?'长篇《'+state.novel.longTitle+'》 · '+state.novel.chapters+'/4 章 · '+(state.novel.chapters===4?'完结':'待续'):'长篇未动笔'),
       note(state.novel.parts?'最近短篇《'+state.novel.title+'》':'暂无短篇'),
     h('div',{style:{marginTop:10}},'灵感池 '+j.ideas+' 条 · '+(j.cast.length?'同人角色 '+j.cast.join('、'):'暂无同人角色'),
@@ -1925,7 +1937,8 @@ return function Panel({ toast }) {
           note((health?.[k]?.status||'未检测')+(owned===k?' · 插件管理':''))),btn(k===key?'已选择':'选择此模型',()=>set({engine:k}),k===key))),
         num('所选模型端口','port',1024,65535,'仅连接本机。C++ 默认 8780，官方版 8772。两个端口需不同。',true),
         h('div',{style:flex},btn('启动所选服务',()=>voiceCall('start')),owned&&btn('停止 '+names[owned],()=>voiceCall('stop'))),
-        check('按需自动启动','autoStart','服务离线时允许插件从环境变量 MEANWHILE_VOICE_DIR 指定的本机目录启动，参考音频放在其 refs 子目录。只管理自己启动的一个进程。切换前先停止旧服务。'),
+        text('语音根目录',o.modelDir,modelDir=>set({modelDir}),'填写包含 Breeze-TTS-2.cpp 或 breeze-tts 的可信本机绝对路径。参考 WAV 放在根目录的 refs 子目录。只连接外部服务且不用本地 WAV 时可留空。'),
+        check('按需自动启动','autoStart','合成时若服务离线，自动启动所选引擎。只管理自己启动的进程，切换引擎或路径前先停止旧服务。'),
         num('空闲后退出（分钟）','idle',0,120,'0～120，0 表示保持运行。插件管理的语音进程驻留时暂停新绘画（含手动），需要画画时可先停止语音服务，绘画中语音回退文字。外部进程不自动关闭。')),
       '音色':()=>block(names[key]+' · 独立参数',
         text('基础声线指令',p.instruction,v=>update({instruction:v}),'建议只描述稳定的音色特征。合成时追加当条语气，两者都空时由模型自然朗读。'),
@@ -1970,8 +1983,8 @@ return function Panel({ toast }) {
           : '总开关已关闭，聊天提示、工具和自主活动均暂停。可在调试页模拟启用。')
   const pages={
     '主页':()=>h('div',null,
-      block('🐳 当你不在的时候，你的 AI 在做什么？',
-        h('p',null,'她会赖床、读小说、画画、写日记，也会主动与你分享今天的趣事。集自主生活、拟人作息、长期记忆、情感关系与创作分享于一体，让 AI 在日复一日的经历中，逐渐拥有属于自己的人生。'),
+      block('🐳 当你不在的时候，你的大肥鱼在做什么？',
+        h('p',null,'她会赖床、读小说、画画、写日记，也会主动与你分享今天的趣事。集自主生活、拟人作息、长期记忆、情感关系与创作分享于一体，让大肥鱼在日复一日的经历中，逐渐拥有属于自己的人生。'),
         h('p',null,h('em',null,'「在你与我交谈的间隙，生活从未停止。」')),
         masterSwitch(),
         note('初次使用已有的人格，建议先备份原生记忆。主动分享和自动发表需另行授权。'),
@@ -2004,7 +2017,7 @@ return function Panel({ toast }) {
       h('details',null,h('summary',null,'今天的日记从哪里取材？'),
         note('从上次正式就寝取材至本次睡前，首次从当日零点开始。跨零点仍算同一晚，半夜被叫醒和后续活动留给下一篇。仅写一次，手动提前写也算。'),
         note('交流 · 主人私聊、各白名单私聊、各允许群聊分开取材，包含双方发言。优先采用已有完整日梗概，没有时结合近期印象、事实和聊天流水。消息过多时每个会话分别节选，跳过已遗忘和拒绝记忆的对象。试运行预览标为未发送。'),
-        note('自身经历与感受 · 补充宿主记录的其他自身经历。参考当前心情、关系背景与最近一次当日关系变化。可以记流水账，也可以只写最重要的一件事，由机器人决定。'),
+        note('自身经历与感受 · 补充宿主记录的其他自身经历。参考当前心情、关系背景与最近一次当日关系变化。可以记流水账，也可以只写最重要的一件事，由 TA 决定。'),
         note('回看旧日记 · 随机选一篇，记下当下感想。允许分享时仅用心情短句，不发送日记或聊天原文。记忆联动见原生联动页。'),
         note('阅读与思考 · 贴吧、知乎、小红书（含群聊与白名单现场阅读，不含面板试读）用标题、摘要、感想和已采纳观点，不放帖子原文。百科记词条，重读和胡思乱想记感受。'),
         note('创作 · 小说记篇名、进度和少量虚构片段，画作记成功出图的类型、标题和感想。排队和失败不算完成。'),
@@ -2021,7 +2034,7 @@ return function Panel({ toast }) {
     '存档':vaultPage,
     '阅读':()=>    state && h('div',{style:{marginBottom:14}},
       block('读帖方式',
-        h('div',{style:flex},btn('随机选一篇',()=>readingOption('interestRead',false),!state.interestRead),btn('机器人按兴趣选',()=>readingOption('interestRead',true),state.interestRead)),
+        h('div',{style:flex},btn('随机选一篇',()=>readingOption('interestRead',false),!state.interestRead),btn('TA 按兴趣选',()=>readingOption('interestRead',true),state.interestRead)),
         note('优先未读，跳过可识别的置顶。兴趣模式最多将 10 个候选标题交给模型选编号，通常多一次调用，失败改为随机。候选不进记忆和阅读记录。'),
         flag('允许形成新观点',state.readOpinion,on=>readingOption('readOpinion',on)),
         note('每次读到正文后调用一次模型，将摘要和个人感想存入灵感，创作时使用感想。开启后可在同一次调用中形成一条非核心私人观点，需开启观点库。试读和聊天工具也遵循这些规则。')),
