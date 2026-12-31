@@ -1844,7 +1844,8 @@ return function Panel({ toast }) {
       ...[1,7,30].map(n=>btn(n===1?'今日':'近 '+n+' 天',()=>setSpan(n),span===n)),
       btn(allCards?'所有人格合计':'当前人格',()=>setAllCards(!allCards)),btn('刷新用量',()=>refreshUsage(v=>v+1)))
     if(!report?.ok)return block('独立请求用量',header,note(report?.problem||'读取中…'))
-    const {total:t,items}=report
+    const {total:t,items,fees}=report
+    const yuan=n=>'¥'+n.toFixed(6)
     const vector=items.find(x=>x.task==='向量检索与索引')
     const match=items.find(x=>x.task==='观点匹配')
     const text=items.filter(x=>x!==vector&&x!==match)
@@ -1857,6 +1858,14 @@ return function Panel({ toast }) {
           h('div',null,h('strong',null,'输入 '+fmt(t.in)+'　输出 '+fmt(t.out)+' Token'),
             note('缓存读取 '+fmt(t.cached)+' · 缓存写入 '+fmt(t.written)+' · '+t.records+' 条记录')),
         note('按北京时间自然日只读 AuraBot 账本。缓存单列，不重复合计。含手动调用，账本可能延迟更新或缺少记录，以下筛选只影响插件明细。')),
+      fees&&block('💰 DeepSeek 参考费用 · 所有人格',
+        h('div',{style:row},h('strong',null,fees.priced?yuan(fees.peak+fees.offPeak):'暂无可计价记录'),'当前'+fees.current),
+        fees.priced>0&&h('div',null,
+          h('p',null,'高峰 '+yuan(fees.peak)+'　空闲 '+yuan(fees.offPeak)),
+          note('输入未命中及缓存写入 '+yuan(fees.miss)+' · 缓存命中 '+yuan(fees.hit)+' · 输出 '+yuan(fees.output))),
+        note('已计价 '+fees.priced+' 条 · 未计价 '+fees.unpriced+' 条。仅折算账本中的 Flash / V4 Pro 独立请求，未知模型或缺少用量、时间的记录不计入金额。'),
+        note(fees.schedule+'按每条记录的时间和 '+fees.snapshot+' 单价快照估算，第三方渠道可能不同，实际扣费以服务商账单为准。'),
+        fees.calendarUnknown&&note('部分年份未收录节假日，按普通工作日和周末估算。')),
       block('功能明细 · 可见文本估算',
         field('请求来源',select(origin,{'':'全部','运行':'自动与聊天触发','手动':'面板操作与调试'},setOrigin)),
         note('仅统计本模块启用后额外发起的模型请求。宿主普通对话、工具续轮、米缸查询、本地出图均不计。'),

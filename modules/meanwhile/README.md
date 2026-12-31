@@ -50,19 +50,21 @@
 <a id="install"></a>
 ## 安装
 
-**稳定版 v1.0.0 · Windows**　推荐使用 DSH 0.3.0-rc.4 + AuraBot v1.3.4。该组合已在 AuraBot「试运行」状态下完成大规模会话测试及提示词矛盾审计。
+**稳定版 v1.0.1 · Windows**　推荐使用 DSH 0.3.0-rc.4 + AuraBot v1.3.4。该组合已在 AuraBot「试运行」状态下完成大规模会话测试及提示词矛盾审计。
 
 <a id="versiontest"></a>
-### 市场标准版兼容性测试简报
+### v1.0.1 双版本验收
 
-| DSH | AuraBot | 自动化用例 | 模拟模型请求 |
-| --- | --- | ---: | ---: |
-| 0.3.0-rc.4 | v1.3.4 | 22/22 通过 | 41 次 |
-| 0.4.0-rc.2 | v1.3.5 | 22/22 通过 | 41 次 |
+| DSH | AuraBot | 原版 | 01 全组 | 01 全组 + 02 | DeepSeek 专项回放 | 完整联调 | 仅核验意图 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.3.0-rc.4 | v1.3.4 | 28/28 | 29/29 | 30/30 | 10/10 | 3/3 | 2/2 |
+| 0.4.0-rc.2 | v1.3.5 | 28/28 | 29/29 | 30/30 | 10/10 | 3/3 | 2/2 |
 
-两组测试均使用原版 AuraBot，未安装个人增强补丁。用例覆盖主人私聊、白名单私聊、群聊、陌生消息拦截，以及创作、睡前日记、人格隔离、记忆写入开关和重启恢复。逐次比对模型实际收到的工具名称和参数结构，两组结果一致。个人活动与聊天场景的提示词隔离检查也已通过。
+**兼容性**　前三列结果为模拟模型用例通过数。原版覆盖私聊、群聊、个人活动、记忆隔离和重启恢复。01 全组（01a 至 01d）增加工具过滤，02 再增加动态语气。三种配置的工具名称、参数结构和发送次数均跨版本一致。
 
-[AuraBot-TestBench](https://github.com/ChenXingLing/Meanwhile/blob/main/AuraBot-TestBench/README.md) 在隔离环境中运行 DSH 核心服务，以本地服务模拟 QQ 网关和模型回复。新版组合仅通过上述自动化测试，尚未验证完整桌面端、真实 QQ 收发或第三方服务。结果仅适用于表中组合，暂不支持 AuraBot v2。
+**真实模型专项**　工具说明调整后，仅复测两套原版宿主的五个相关场景。DeepSeek Flash 完成身体数值查询、回答书名和查阅原文三项联调。关闭场景或禁用插件时，只核验原生查询意图，未执行这些工具。兼容性列沿用本版全量验收结果。
+
+[AuraBot-TestBench](https://github.com/ChenXingLing/Meanwhile/blob/main/AuraBot-TestBench/README.md) 使用合成消息和模拟 QQ 网关，未验证真实 QQ 投递、风控或完整桌面环境。测试工具不随插件安装。
 
 > **已有长期使用的人格，请在安装前先备份该人格的 AuraBot 原生记忆。** 建议用独立测试人格或副本验证，确认记忆内容、人物归属和重复情况后，再用于正式人格。试运行也可能写入记忆。**卸载插件、关闭写入或恢复 Meanwhile 存档，都不会自动撤销已写入 AuraBot 的记忆。** 如需纠正，请在宿主中管理相关条目或恢复原生记忆备份。
 
@@ -87,7 +89,7 @@
 | 语音合成 | Breeze TTS 2，使用 `Breeze-TTS-2.cpp` 加载 `breeze-tts-2-q8_0.gguf` | [mynya/jingjing-voice](https://github.com/mynya/jingjing-voice) |
 | 本地绘画 | ComfyUI + Krea 2 Turbo，主模型 `krea2_turbo_int8_convrot.safetensors`，文本编码器 `qwen3vl_4b_fp8_scaled.safetensors`，VAE `qwen_image_vae.safetensors` | [idle-paint 的生图工作流](https://github.com/aureth-labs/dsh-aurabot-qq-mods/tree/main/modules/idle-paint) |
 
-**动态语气需要额外的宿主补丁。** 原版 AuraBot 无法把 `<voice tone="…">` 中的语气传给 Breeze。[兼容性测试表](#versiontest)中的两组版本均已通过个人增强包的宿主补丁自动化验收，原 01 全组各通过 23 项，依次安装 01、02 各通过 24 项。现在可单装 02 启用动态语气。测试使用模拟 Breeze 服务，未验证实际合成音质。市场版可直接接入本地绘画服务，无需另外启用 idle-paint。
+**动态语气需要额外的宿主补丁。** 原版 AuraBot 无法把 `<voice tone="…">` 中的语气传给 Breeze。可单装 02 启用动态语气。[补丁验收](#versiontest)使用模拟 Breeze 服务，未验证音质。市场版可直接接入本地绘画服务，无需另外启用 idle-paint。
 
 <a id="first"></a>
 ## 首次设置

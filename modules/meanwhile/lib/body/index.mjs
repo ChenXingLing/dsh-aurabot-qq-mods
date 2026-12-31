@@ -754,7 +754,7 @@ export default {
       return [
         api.defineTool({
           name: 'real_life_status',
-          description: '查看你自己此刻真实的身体、饮食、洗澡、睡眠梦境与生理周期详细状态（主人问你饿不饿、吃了啥、洗没洗澡、姨妈情况或你自己想确认时调用）。',
+          description: '查此刻的精力、水分、饥饿等身体数值时优先用此工具。也可查饮食、洗澡、睡眠梦境与生理周期。',
           properties: {},
           execute: async () => {
             if (api.core?.hub?.turnSendersAllOwner && !api.core.hub.turnSendersAllOwner(sessionId)) {

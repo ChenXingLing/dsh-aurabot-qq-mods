@@ -73,7 +73,7 @@ export function attachBody(api,dir,cfg,refresh,life){
   }
   function build(where,mode,allowed){
     if(!effective().enabled||where.level!=='full'||where.chat.kind!=='private'||String(where.chat.userId)!==String(api.config().ownerQQ))return []
-    const basic={real_life_status:'查询当前身体与作息状态。',real_life_interact:'记录饮食与照顾。',real_life_routine:'执行或调整作息行动。'}
+    const basic={real_life_status:'查询此刻精力、水分、饥饿等身体数值与作息状态。',real_life_interact:'记录饮食与照顾。',real_life_routine:'执行或调整作息行动。'}
     return tools(where).map(t=>({...t,description:mode===2?'使用规则：'+t.description:basic[t.name],
       execute:(...args)=>effective().enabled&&allowed()&&['awake','pendingAway','pendingSleep'].includes(status())?t.execute(...args):{ok:false,message:'当前生理状态或权限不允许操作'}}))
   }

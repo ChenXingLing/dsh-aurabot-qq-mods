@@ -18,7 +18,7 @@ import {debugApi} from './lib/debug.mjs'
 import {createSocialReader} from './lib/social-reader.mjs'
 import {groupTools} from './lib/group.mjs'
 import {attachBody} from './lib/physiology.mjs'
-import {activity,recallTools} from './lib/life-recall.mjs'
+import {recallTools} from './lib/life-recall.mjs'
 import {installAudit} from './lib/ai-audit.mjs'
 import {bondDefaults} from './lib/controls.mjs'
 const fields=[
@@ -115,7 +115,7 @@ const hhmm = (t) => { const d = new Date(t); return `${String(d.getHours()).padS
 export default {
   id: 'meanwhile',
   name: '此间 · Meanwhile',
-  version: '1.0.0',
+  version: '1.0.1',
   api: 1,
   category: 'desktop',
   platforms: ['qq'],
@@ -409,10 +409,9 @@ function startProfile(raw){
       const avail = pool.filter(p=>joyAvailable(p.id)&&(p.id!=='spaceReview'||Math.random()*100<c.spaceReviewChance)&&(p.id!=='reread'||Math.random()*100<c.rereadChance))
       if(!avail.length)return
       const list = avail.map((p) => {
-        const w = weightOf(p, now)
         const pj = st.state.perJoy[p.id] || {}
         const ago = pj.lastAt ? `上次玩是${Math.round((now - pj.lastAt) / HOUR)}小时前` : '还没玩过'
-        return `- ${p.name}（兴趣 ${w.toFixed(2)}，${ago}）：${p.desc}`
+        return `- ${p.name}（${ago}）：${p.desc}`
       }).join('\n')
       const nLong=st.novelLong
       const progress=nLong?.format==='four'&&!nLong.finished?'长篇《'+nLong.title+'》已写'+nLong.chapters.length+'/4章，也可以另写微小说':''
@@ -420,7 +419,7 @@ function startProfile(raw){
       const out = await ask(
         `【此间·这一轮你自己想做什么，不是聊天，说什么都不会发出去】\n` +
         `${journal.hint()}${desired&&avail.some(p=>p.id===desired.next)?"昨日愿望（仅参考）："+desired.wish+"，优先考虑"+desired.next:""}现在是${hhmm(now)}，你今天已经自己玩了${st.state.doneCount}次。${progress ? `另外，${progress}。` : ''}\n` +
-        `可选活动与兴趣：\n${list}\n` +
+        `可选活动与上次时间：\n${list}\n` +
         `凭兴趣选一件，也可以发呆。\n` +
         `只回一行「选择：清单里的名字」或「选择：发呆」。`,
         '此间·这一刻想做什么',
@@ -576,15 +575,13 @@ function startProfile(raw){
 
       tools.push(api.defineTool({
         name: 'joy_list',
-        description: '查看可用生活活动及兴趣。'+(cfg().recallLife&&['full','long','social'].includes(id)?'另列今日完成记录。' :'')+(mode===2?'使用规则：区分已完成和想做的活动，不要把候选说成经历。':''),
+        description: '只列现在可选的活动，不查已经做过的事，也不查当前身体数值。'+(mode===2?'使用规则：想做什么、还能玩什么时使用，候选不代表经历。':''),
         properties: {},
         execute: async () => {
           if(!allowed()) return denied
           if(!available())return {ok:false,message:'活动暂停，当前'+physiology.label()}
-          const now=Date.now()
-          const list = st.pool.filter((p) => p.on && joyAvailable(p.id,id)).map((p) => `${p.name}（兴趣${weightOf(p, now).toFixed(1)}）`).join('、')
-          const done=cfg().recallLife&&['full','long','social'].includes(id)?activity(st,api.nativeScope())+'。\n':''
-          return { ok: true, message: done+`现在想干的：${list || '就是发发呆' }。自己挑，或者先歇着。` }
+          const list = st.pool.filter(p=>p.on && joyAvailable(p.id,id)).map(p=>p.name).join('、')
+          return {ok:true,message:`现在想干的：${list || '就是发发呆'}。自己挑，或者先歇着。`}
         },
       }))
       tools.push(api.defineTool({

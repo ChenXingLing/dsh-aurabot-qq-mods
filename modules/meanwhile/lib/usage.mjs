@@ -1,3 +1,4 @@
+import {PRICING,classifyBeijingTime,costBreakdown} from './pricing.mjs'
 import {profiles,profilePath,read} from './core/storage.mjs'
 import {AsyncLocalStorage} from 'node:async_hooks'
 import {readFileSync,writeFileSync,renameSync,existsSync} from 'node:fs'
@@ -7,6 +8,19 @@ import {join} from 'node:path'
 const day=(at=Date.now())=>new Date(at+8*3600000).toISOString().slice(0,10)
 const estimate=text=>(String(text||'').match(/[^\x00-\x7f]|[\x00-\x7f]{1,4}/g)||[]).length
 const counters=['calls','failed','ms','input','output','eligible','adopted','expired']
+// Use only the host's per-request ledger. Character estimates lack model/cache metadata.
+export function ledgerPrice(row){
+  const model=String(row.model||'').split('/').at(-1).toLowerCase()
+  const id=['deepseek-v4.1-flash','deepseek-v4.1-flash-1214'].includes(model)?'deepseek-flash':
+    model==='deepseek-v4-pro-0813'?'deepseek-v4-pro':model
+  if(!Object.hasOwn(PRICING.models,id)||!Number.isSafeInteger(row.at)||row.at<=0||row.at>8640000000000000)return null
+  if(![row.in,row.out,row.cached??0,row.written??0].every(n=>Number.isSafeInteger(n)&&n>=0))return null
+  const time=classifyBeijingTime(new Date(row.at))
+  const rates=PRICING.models[id][time.period]
+  const cost=costBreakdown({inputTokens:row.in,outputTokens:row.out,cacheReadTokens:row.cached,cacheWriteTokens:row.written},rates)
+  return {period:time.period,calendarKnown:time.calendarKnown,...cost}
+}
+
 export function usage(api){
   const folder=api.dataDir(),file=join(folder,'usage-v8.json'),source=new AsyncLocalStorage()
   let data={},error='',timer,dirty=false,closed=false
@@ -66,19 +80,32 @@ export function usage(api){
       }
     }
     const total={records:0,in:0,out:0,cached:0,written:0}
+    const fees={peak:0,offPeak:0,priced:0,unpriced:0,hit:0,miss:0,output:0,calendarUnknown:false,
+      snapshot:PRICING.checkedAt,schedule:PRICING.schedule,current:classifyBeijingTime().label}
     let warning=''
     try{
       const ledger=JSON.parse(await readFile(join(api.sharedDir||folder,'..','..','usage.json'),'utf8'))
       for(const [date,rows] of Object.entries(ledger.days)){
         if(date<min||date>max)continue
+        if(!Array.isArray(rows)){warning='账本包含旧版汇总，无法逐条计价';continue}
         for(const r of rows){
+          if(!r)continue
           if(r.chat ? !/^system:ext-meanwhile(?::|$)/.test(r.chat)||r.module==='对话整理' : r.module!=='meanwhile')continue
           total.records++
+          const bill=ledgerPrice(r)
+          if(bill){
+            fees.priced++
+            fees[bill.period]+=bill.totalCost
+            fees.hit+=bill.cacheHitCost
+            fees.miss+=bill.cacheMissCost
+            fees.output+=bill.outputCost
+            if(!bill.calendarKnown)fees.calendarUnknown=true
+          }else fees.unpriced++
           for(const key of ['in','out','cached','written'])total[key]+=Number(r[key])||0
         }
       }
     }catch{warning='宿主账本暂不可读，实际用量未知'}
-    return {ok:true,days,total,warning,error,items:[...items.values()].sort((a,b)=>b.calls-a.calls)}
+    return {ok:true,days,total,fees,warning,error,items:[...items.values()].sort((a,b)=>b.calls-a.calls)}
   },{access:'panel'})
   return {flush,measure,add,manual:fn=>source.run('手动',fn)}
 }
