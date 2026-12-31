@@ -7,6 +7,42 @@ function bindHandler(register,fn){
   const off=register(forward)
   return ()=>{fn=null;if(typeof off==='function'&&off!==forward)off()}
 }
+// GET is opt-in. Even /body/state advances the simulation and must use POST.
+const readable=new Set([
+  '/state','/history','/controls','/inspect','/profiles','/physiology','/native','/rice',
+  '/studio','/breeze','/knowledge','/knowledge/local/manual','/knowledge/local/import-status',
+  '/knowledge/online/state','/knowledge/opinions/list','/journal/read'
+])
+const bodies=new WeakMap()
+const maxBytes=1024*1024
+export const panelBody=req=>bodies.get(req)
+export function panelRoute(raw,path,handler,opts){
+  return raw.route(path,async(req,res)=>{
+    const reject=(code,message)=>{
+      const error={ok:false,message}
+      if(!res)return error
+      raw.core.http.send(res,code,error)
+    }
+    if(req.method==='GET'&&readable.has(path))return handler(req,res)
+    if(req.method!=='POST')return reject(405,'此操作需要 POST')
+    const large=()=>reject(413,'面板请求超过 1 MiB')
+    if(Number(req.headers?.['content-length'])>maxBytes)return large()
+    let size=0
+    const chunks=[]
+    try{
+      for await(const chunk of req.iterator({destroyOnReturn:false})){
+        const buf=Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk)
+        size+=buf.length
+        if(size>maxBytes)return large()
+        chunks.push(buf)
+      }
+      const data=JSON.parse(Buffer.concat(chunks,size).toString('utf8')||'{}')
+      if(!data||typeof data!=='object'||Array.isArray(data))throw Error()
+      bodies.set(req,data)
+    }catch{return reject(400,'面板请求需要有效的 JSON 对象')}
+    return handler(req,res)
+  },{...opts,access:'panel'})
+}
 export function lifetime(raw,session){
   const offs=[],running=new Set()
   let stopped=false
@@ -25,11 +61,9 @@ export function lifetime(raw,session){
     }
     return value
   }
-  const bodies=new WeakMap()
   const http={...raw.core.http}
   http.body=async req=>{
-    if(!bodies.has(req))bodies.set(req,raw.core.http.body(req))
-    const b=await bodies.get(req)
+    const b=panelBody(req)
     if(!valid()||b?._profile&&b._profile!==session.id)throw Error('人格或存档已切换，请重新打开面板')
     if(!b?._profile)return b
     const {_profile,...body}=b
@@ -55,7 +89,7 @@ export function lifetime(raw,session){
         const result=invoke(fn,a)
         return result?.then?result.then(finish):finish(result)
       }
-      return track(bindHandler(handler=>raw.route(path,handler,opts),f))
+      return track(bindHandler(handler=>panelRoute(raw,path,handler,opts),f))
     }}
   for(const name of ['every','later'])api[name]=(ms,fn,label)=>{
     let running=false,removed=false

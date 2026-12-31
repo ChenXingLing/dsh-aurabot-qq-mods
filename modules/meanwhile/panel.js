@@ -140,7 +140,7 @@ return function RealLifePanel({ periodLocked, settings = {}, draftSettings, setS
 
   const load = async () => {
     try {
-      const r = await call('/state')
+      const r = await call('/state',{})
       if (r && r.state) setSnap(r.state)
     } catch (e) {
       // 静默容错，避免切页瞬态弹错
@@ -529,7 +529,7 @@ return function RealLifePanel({ periodLocked, settings = {}, draftSettings, setS
         ['replayMinSec','补发最短间隔','上一条发送完成后再随机等待，遇到拒绝或异常立即停止本批。',10,60,' 秒'],
         ['replayMaxSec','补发最长间隔','若小于最短间隔，按最短间隔执行。仅影响暂存外发队列。',20,60,' 秒']
       ].map(([key,label,hint,fallback,max,unit])=>h(Row,{key,label,hint},h(CfgNum,{value:curCfg[key],fallback,min:1,max,unit,onChange:v=>putCfg({[key]:v})}))),
-      toggle('awayReturnEnabled','暂离自然结束后主动续聊','默认开启。她自然结束暂离时，如果离开前刚聊过天，会顺着旧话题主动补一句；不占目的引擎每日次数。手动急召/叫停、被消息叫醒不触发；同一聊天有暂存消息待补发时本次跳过'),
+      toggle('awayReturnEnabled','暂离自然结束后主动续聊','此子项默认开启，需先允许生理事件主动私聊。她自然结束暂离时，如果离开前刚聊过天，会顺着旧话题主动补一句；不占目的引擎每日次数。手动急召/叫停、被消息叫醒不触发；同一聊天有暂存消息待补发时本次跳过'),
       toggle('awayReturnOwner','续聊对象：主人私聊','仅主人私聊（主人无需列入白名单）；启用上面的「主动续聊」后生效',curCfg.awayReturnOwner !== false),
       toggle('awayReturnWhitelist','续聊对象：私聊白名单好友','仅 AuraBot 私聊白名单（allow.private）里的好友；不含群聊。启用上面的「主动续聊」后生效',curCfg.awayReturnWhitelist !== false),
       numberRow('awayReturnWindowMin','续聊回看时长','暂离触发前回看多少分钟内的真实聊天流水；这段时间内同一聊天里双方至少各有一条消息才算有对话（默认 5 分钟）',5,1,60,' 分钟'),
@@ -964,7 +964,7 @@ const fieldHelp = {
   quietEnd: '到这个整点即可恢复检查。起止相同表示不设安静时段，0 到 24 表示全天暂停。',
   autoLife: '关闭后停止闲时自主选活动，仍可手动执行。正餐、睡眠、自动日记和关系评估仍按各自设置运行。',
   shareGapMin: '普通活动和创作共用间隔，提交时开始计时。创作聊天近况每天最多自动提交两次。',
-  bodyContact:'默认关闭。开启后允许生理事件、睡醒或暂离归来等主动联系主人或已开放的白名单私聊。真实来信补回与其他模块外发补发由生理页分别控制，默认开启。',
+  bodyContact:'默认关闭。开启后允许生理事件和睡醒时主动联系。暂离自然结束后的续聊也默认随之生效，可在生理页单独关闭或限制为主人、已开放的白名单私聊。真实来信补回与其他模块外发补发由生理页分别控制，默认开启。',
   autoShare:'默认关闭。开启后允许按下方概率、场景和创作分享设置自动发送消息。关闭后暂停普通活动分享、创作近况和每日空间选题。手动分享仍可用。',
   shareChance:'三个场景各抽一次 0～100 的随机数，低于对应概率才入选，取剩余差值最大的一项。心情会调节概率。一次只发一处，0 关闭该场景。',
   groupShareChance:'默认 0。只在宿主已允许、开放近况且未静音的群里随机选一个，遵守群静默、冷却和小时上限。可分享阅读感想，不贴原文。',
@@ -1114,7 +1114,7 @@ function KnowledgePanel({toast}){
     setMsg(r.text||r.message||(path.endsWith('/match')?r.items.map(x=>x.text+' · '+x.sim).join('\n')||'没有匹配观点':r.added!==undefined?'新增 '+r.added+' 条，合并 '+(r.merged||0)+' 条':r.merged?'已合并相似观点':'已完成'))
     if(body){if(path.endsWith('/add')){setText('');setTopic('')};await load()}
   })
-  const search=(label,path)=>btn(label,()=>q.trim()&&run(path+encodeURIComponent(q.trim())))
+  const search=(label,path)=>btn(label,()=>q.trim()&&run(path+encodeURIComponent(q.trim()),{}))
   const del=(path,body)=>btn('删除',()=>window.confirm('确定删除这条记录？')&&run(path,body))
   const list=(items,render)=>h('div',{style:{maxHeight:380,overflow:'auto'}},items.map(x=>h('div',{key:x.id||x.title,style:{...flex,borderBottom:'1px solid var(--ab-line)',paddingBottom:6}},...render(x))))
   if(!data||!config)return h('div',null,note(msg||'正在读取知识库…'),btn('刷新',()=>action(load)))

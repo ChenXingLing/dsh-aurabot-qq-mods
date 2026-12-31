@@ -115,7 +115,7 @@ const hhmm = (t) => { const d = new Date(t); return `${String(d.getHours()).padS
 export default {
   id: 'meanwhile',
   name: '此间 · Meanwhile',
-  version: '1.0.1',
+  version: '1.0.2',
   api: 1,
   category: 'desktop',
   platforms: ['qq'],

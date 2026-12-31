@@ -12,22 +12,6 @@ import { DEFAULTS, createRealLifeEngine, normalizeAutonomyMode, normalizeOutboun
 import { createOutboundQueue } from './outbound-queue.mjs'
 import { normalizeAwayReturnSettings, allowedPrivateChatIds, logDayKeys, pickAwayReturnCandidate, buildAwayReturnPrompt } from './away-return.mjs'
 
-function sameOriginOk(req) {
-  const h = req?.headers || {}
-  const site = String(h['sec-fetch-site'] || '').toLowerCase()
-  if (site && site !== 'same-origin' && site !== 'same-site' && site !== 'none') return false
-  const origin = String(h.origin || '')
-  const host = String(h.host || '')
-  if (origin && host) {
-    try {
-      if (new URL(origin).host !== host) return false
-    } catch {
-      return false
-    }
-  }
-  return true
-}
-
 async function readBody(api, req) {
   try {
     if (api.core?.http?.body) return (await api.core.http.body(req)) || {}
@@ -1164,18 +1148,15 @@ export default {
       return tickInFlight
     }
 
-    // 8. 面板 HTTP 路由（带同源防护）
-    const deny = { ok: false, message: '拒绝跨站请求' }
+    // 8. 面板 HTTP 路由（由 panelRoute 统一保护）
 
     api.route('/state', async (req) => {
-      if (!sameOriginOk(req)) return deny
       syncHeartbeat()
       tickEngine().catch((err) => api.log.warn?.('生理模块推进失败：', err?.message || err))
       return { ok: true, state: fullSnapshot() }
     })
 
     api.route('/feed', async (req) => {
-      if (!sameOriginOk(req)) return deny
       const body = await readBody(api, req)
       const r = engine.feed({
         item: body.item || '小蛋糕',
@@ -1198,7 +1179,6 @@ export default {
     })
 
     api.route('/care', async (req) => {
-      if (!sameOriginOk(req)) return deny
       const body = await readBody(api, req)
       const r = engine.care({ method: body.method || '揉肚子抱抱', byOwner: true, panel: true })
       if (body.notifyOwner && canProactiveToOwner()) {
@@ -1214,14 +1194,12 @@ export default {
     })
 
     api.route('/update', async (req) => {
-      if (!sameOriginOk(req)) return deny
       const body = await readBody(api, req)
       const r = applyManualUpdate(body)
       return { ...r, state: fullSnapshot() }
     })
 
     api.route('/scenario', async (req) => {
-      if (!sameOriginOk(req)) return deny
       const body = await readBody(api, req)
       const preset = String(body.preset || 'reset')
       const r = applyScenarioWithConfigSync(preset)
@@ -1241,7 +1219,6 @@ export default {
     })
 
     api.route('/dream', async (req) => {
-      if (!sameOriginOk(req)) return deny
       const entry = await generateAiDream({
         sleepId: engine.state.sleep?.sleptAt || 0,
         kind: engine.state.sleep?.kind || 'night',
@@ -1261,7 +1238,6 @@ export default {
     })
 
     api.route('/sleep-now',async req=>{
-      if(!sameOriginOk(req)||req.method!=='POST')return deny
       const {kind}=await readBody(api,req)
       const c=api.settings(),s=engine.state
       if(!['night','nap'].includes(kind)||!c.enabled||!c.sleepEnabled)return {ok:false,message:'请先开启生理与睡眠作息'}
@@ -1271,13 +1247,11 @@ export default {
     })
 
     api.route('/settle', async (req) => {
-      if (!sameOriginOk(req)) return deny
       const r = await settleNow()
       return { ...r, state: fullSnapshot() }
     })
 
     api.route('/outbound/flush', async (req) => {
-      if (!sameOriginOk(req)) return deny
       if (engine.state.mode !== 'awake') {
         return { ok: false, message: '她当前仍在暂离或睡眠中，请先点击「立即归来 / 叫醒」再补发', state: fullSnapshot() }
       }
@@ -1293,7 +1267,6 @@ export default {
     })
 
     api.route('/outbound/clear', async (req) => {
-      if (!sameOriginOk(req)) return deny
       const cleared = outboundQueue.clear()
       return { ok: true, cleared, message: cleared ? `已清空 ${cleared} 条暂存外发消息` : '暂存外发队列本来就是空的', state: fullSnapshot() }
     })

@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto'
 import {current,profilePath,init,read,put,sizes,profiles} from './storage.mjs'
 import {migrate} from './migration.mjs'
 import {settingsFor} from './settings.mjs'
-import {lifetime} from './tasks.mjs'
+import {lifetime,panelRoute,panelBody} from './tasks.mjs'
 import {capture,drop,install,prepare,rollback,recoverSwap,snapshots} from './snapshot.mjs'
 import {editor} from './editor.mjs'
 
@@ -71,13 +71,13 @@ export function mountProfiles(raw,start){
       profiles:profiles(base),cards:cards().map(({id,name})=>({id,name})),snapshots:snapshots(base,s.scope),
       paused:!!s.paused,busy:s.tasks.busy()||s.app.busyProfile(),exports:join(base,'exports')}
   }
-  raw.route('/profiles',async req=>{
+  panelRoute(raw,'/profiles',async req=>{
     try{
       if(req?.headers?.['sec-fetch-site']==='cross-site')throw Error('请从设置面板操作')
       sync()
       const s=live
       if(req?.method!=='POST')return info(s)
-      const b=await raw.core.http.body(req)
+      const b=panelBody(req)
       if(s!==live||b.profileId!==s.id||b._profile&&b._profile!==s.id)throw Error('存档已切换，请刷新')
       if(b.action==='list')return s.edit.list(b)
       if(b.action==='pause'||b.action==='resume'){
@@ -132,7 +132,7 @@ export function mountProfiles(raw,start){
       }
       return {...info(live),message}
     }catch(e){return {ok:false,message:e.message}}
-  },{access:'panel'})
+  })
   boot()
   raw.on('config',sync)
   function dispose(){if(!disposed){disposed=true;stop()}}
